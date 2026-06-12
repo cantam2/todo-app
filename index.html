@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>ぼくの最強ToDo大研究</title>
+  <meta name="description" content="夏休みの自由研究みたいな見た目の、最強のToDo管理アプリ">
+  <meta name="theme-color" content="#fbf3df">
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="最強ToDo">
+
+  <!-- 手書き風フォント（オフライン時はシステムフォントにフォールバック） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Yusei+Magic&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- 模造紙タイトル -->
+    <header class="header">
+      <span class="tape tl"></span>
+      <span class="tape tr"></span>
+      <div class="kenkyu-label">なつやすみの じゆうけんきゅう</div>
+      <h1>
+        <span class="c1">ぼくの</span><span class="c2">最強</span><span class="c3">ToDo</span><span class="c4">大研究</span><span class="c5">！</span>
+      </h1>
+      <div class="name-line">
+        なまえ：<input id="user-name" type="text" placeholder="（きみのなまえ）" autocomplete="off">
+      </div>
+    </header>
+
+    <div class="streak-banner" id="streak-banner" hidden></div>
+
+    <!-- タブ -->
+    <nav class="tabs" role="tablist" aria-label="ページ切り替え">
+      <button class="tab" role="tab" data-view="today" aria-selected="true">きょう<span class="tab-count" id="count-today" hidden></span></button>
+      <button class="tab" role="tab" data-view="all" aria-selected="false">ぜんぶ<span class="tab-count" id="count-all" hidden></span></button>
+      <button class="tab" role="tab" data-view="calendar" aria-selected="false">カレンダー</button>
+      <button class="tab" role="tab" data-view="stats" aria-selected="false">けっか</button>
+      <button class="tab" role="tab" data-view="pomodoro" aria-selected="false">タイマー</button>
+    </nav>
+
+    <main class="panel">
+
+      <!-- ==== タスクビュー（きょう / ぜんぶ で共用） ==== -->
+      <section id="view-tasks">
+        <form class="add-form" id="add-form">
+          <div class="row1">
+            <input id="new-title" type="text" placeholder="やることをかく！" autocomplete="off" enterkeyhint="done">
+            <button type="submit" class="btn primary">たす</button>
+          </div>
+          <div class="row2">
+            <label>いつまで <input type="date" id="new-due"></label>
+            <label>だいじさ
+              <span class="star-picker" id="new-priority" data-value="2">
+                <button type="button" data-star="1" aria-label="だいじさ1">★</button>
+                <button type="button" data-star="2" aria-label="だいじさ2">★</button>
+                <button type="button" data-star="3" aria-label="だいじさ3">★</button>
+              </span>
+            </label>
+            <label>くりかえし
+              <select id="new-recur">
+                <option value="none">しない</option>
+                <option value="daily">まいにち</option>
+                <option value="weekly">まいしゅう</option>
+                <option value="monthly">まいつき</option>
+              </select>
+            </label>
+            <label>タグ <input type="text" class="tag-input" id="new-tags" placeholder="べんきょう, あそび" autocomplete="off"></label>
+          </div>
+        </form>
+
+        <div class="filter-bar">
+          <input id="search-input" type="search" placeholder="🔍 さがす" autocomplete="off">
+          <select class="sort-select" id="sort-select" aria-label="ならびかえ">
+            <option value="manual">じぶんのじゅんばん</option>
+            <option value="due">しめきりじゅん</option>
+            <option value="priority">だいじさじゅん</option>
+            <option value="created">あたらしいじゅん</option>
+          </select>
+          <div id="tag-filters" style="display:contents"></div>
+        </div>
+
+        <ul class="task-list" id="task-list"></ul>
+        <div class="empty-msg" id="empty-msg" hidden></div>
+
+        <div id="done-section" hidden>
+          <h3 style="margin:18px 0 8px; font-size:1rem;">おわったもの 🎉</h3>
+          <ul class="task-list" id="done-list"></ul>
+        </div>
+      </section>
+
+      <!-- ==== カレンダービュー ==== -->
+      <section id="view-calendar" hidden>
+        <div class="cal-header">
+          <button class="btn small ghost" id="cal-prev" aria-label="まえの月">◀</button>
+          <h2 id="cal-title"></h2>
+          <button class="btn small ghost" id="cal-next" aria-label="つぎの月">▶</button>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cal-day-tasks" id="cal-day-tasks"></div>
+      </section>
+
+      <!-- ==== けんきゅうけっか（統計）ビュー ==== -->
+      <section id="view-stats" hidden>
+        <div class="stats-cards" id="stats-cards"></div>
+        <div class="chart-wrap">
+          <h3>📊 さいきん2しゅうかんで おわったかず</h3>
+          <canvas id="stats-chart" width="640" height="280"></canvas>
+        </div>
+        <div class="hanamaru-collection">
+          <h3>🌸 はなまるコレクション</h3>
+          <div class="stamps" id="hanamaru-stamps"></div>
+          <div class="hint">タスクを5こおわらせるごとに、はなまるが1こもらえるよ</div>
+        </div>
+      </section>
+
+      <!-- ==== ポモドーロビュー ==== -->
+      <section id="view-pomodoro" hidden>
+        <div class="pomo-wrap">
+          <h2 style="font-size:1.1rem;">🍅 トマトタイマー</h2>
+          <p style="font-size:0.85rem; color:#8d8579;">25ふん がんばって、5ふん やすむ さくせん</p>
+          <div class="pomo-tomato" id="pomo-tomato">
+            <div id="pomo-time">25:00</div>
+            <div id="pomo-mode-label">がんばるじかん</div>
+          </div>
+          <div class="pomo-controls">
+            <button class="btn primary" id="pomo-start">スタート</button>
+            <button class="btn" id="pomo-reset">リセット</button>
+          </div>
+          <div class="pomo-task-line">
+            いまやってること：
+            <select id="pomo-task-select"><option value="">（えらばない）</option></select>
+          </div>
+          <div class="pomo-today" id="pomo-today"></div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- どうぐばこ（設定） -->
+  <button class="toolbox-fab" id="toolbox-btn" aria-label="どうぐばこをひらく">🧰</button>
+
+  <div class="modal-backdrop" id="toolbox-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="どうぐばこ">
+      <button class="close-x" id="toolbox-close" aria-label="とじる">✕</button>
+      <h2>🧰 どうぐばこ</h2>
+
+      <section>
+        <h3>データのもちはこび</h3>
+        <div class="btn-row">
+          <button class="btn small" id="export-btn">📦 エクスポート</button>
+          <button class="btn small" id="import-btn">📥 インポート</button>
+          <input type="file" id="import-file" accept="application/json,.json" hidden>
+        </div>
+        <p style="font-size:0.75rem; color:#8d8579; margin-top:4px;">
+          iPhone と Mac のあいだでデータをうつせるよ（JSONファイル）
+        </p>
+      </section>
+
+      <section>
+        <h3>キーボードショートカット（Mac）</h3>
+        <table class="shortcut-table">
+          <tr><td><kbd>N</kbd></td><td>あたらしいタスクをかく</td></tr>
+          <tr><td><kbd>/</kbd></td><td>さがす</td></tr>
+          <tr><td><kbd>⌘Z</kbd></td><td>まちがえたのをもどす</td></tr>
+          <tr><td><kbd>1</kbd>〜<kbd>5</kbd></td><td>ページのきりかえ</td></tr>
+        </table>
+      </section>
+
+      <section>
+        <h3>きけんなボタン</h3>
+        <div class="btn-row">
+          <button class="btn small" id="clear-all-btn" style="background:#e05252; color:#fff;">🗑 ぜんぶけす</button>
+        </div>
+        <p class="danger-note">ぜんぶのデータがきえます（⌘Zで1かいだけもどせる）</p>
+      </section>
+
+      <p style="font-size:0.7rem; color:#8d8579; text-align:center;">
+        ぼくの最強ToDo大研究 v1.0 — じゆうけんきゅうせいさくいいんかい
+      </p>
+    </div>
+  </div>
+
+  <div id="toast" role="status"></div>
+  <canvas id="confetti-canvas"></canvas>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
