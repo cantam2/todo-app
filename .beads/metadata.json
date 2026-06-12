@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "todo_app",
+  "project_id": "5b2ab6f3-acf1-4269-b5e8-b3ed9425e47a"
+}
